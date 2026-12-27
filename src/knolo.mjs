@@ -1,9 +1,9 @@
-// A disposable local publisher and receiver. The only source files are the three notes below.
+// The publisher gets only the three fixture notes or an explicit list of public texts.
 import { spawn, spawnSync } from 'node:child_process';
 import { createInterface } from 'node:readline';
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { strict as assert } from 'node:assert';
@@ -50,6 +50,7 @@ export async function inWork(fn) {
   try {
     return await fn(home);
   } finally {
+    assert.equal(dirname(resolve(home)), resolve(tmpdir()));
     rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 });
   }
 }
@@ -164,14 +165,24 @@ export async function ask(home, files, query, saveTo) {
   return { ...res, ...verifyFiles(home, img, receipt) };
 }
 
-export async function publishFixture(dest) {
+export function publishFixture(dest) {
+  const files = dataFiles.map((name) => [name, readFileSync(join(root, 'notes', name))]);
+  return publish(dest, files, 'TERN8');
+}
+
+export function publishNotes(dest, notes, query) {
+  const files = notes.map((body, index) => ['card-' + (index + 1) + '.md', body.trim() + '\n']);
+  return publish(dest, files, query);
+}
+
+async function publish(dest, source, query) {
   dest = resolve(dest);
   const files = await inWork(async (home) => {
     const notes = join(home, 'notes');
     const output = join(home, 'box');
     const config = join(home, 'box.json');
     mkdirSync(notes);
-    for (const name of dataFiles) copyFileSync(join(root, 'notes', name), join(notes, name));
+    for (const [name, body] of source) writeFileSync(join(notes, name), body, { flag: 'wx' });
     writeJson(config, {
       grokHome: home,
       output,
@@ -198,7 +209,7 @@ export async function publishFixture(dest) {
   writeFileSync(join(dest, 'guide.v5'), files.image);
   writeFileSync(join(dest, 'policy.json'), files.policy);
   const receipt = join(dest, 'dispatch.receipt.json');
-  const report = await inWork((home) => ask(home, files, 'TERN8', receipt));
+  const report = await inWork((home) => ask(home, files, query, receipt));
   writeJson(join(dest, 'pin.json'), {
     sha256: files.sha256,
     stateRoot: files.stateRoot,

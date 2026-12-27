@@ -41,12 +41,16 @@ Printed numbers run from 01 through 12 in reading order. The first eight carry d
 2. Require eight distinct valid fragments. Reconstruct with the same library and discard padding. Check the complete compressed stream digest.
 3. Inflate within the frame limit. Require all three bounded nonempty streams and no trailing frame bytes.
 4. Match each stream to its expected file digest and check the receipt's guide digest and state root. The page's internal checks alone cannot establish who made the page.
-5. Replay the original search through Knolo. The browser uses the core verifier on its pinned Riverfair edition. The CLI uses receipt verify and cite. The demo also mounts the reconstructed guide and runs a new MCP search with the recovered reader policy.
+5. Replay the original search through Knolo. The browser uses the core verifier on its pinned edition. The CLI uses receipt verify and cite. The demo also mounts the reconstructed guide and runs a new MCP search with the recovered reader policy.
 
 ### Multiple photos in the browser
 
-The build reads the page ID from the sample raster. The reader uses it to reject a different edition even on the first partial scan. It adds each selection to a temporary set of packets and replaces the current set only when all images decode and the valid packets agree. An image with no readable code contributes nothing. A repeated position cannot advance the counter. The set can hold at most 12 packets of 450 bytes each. The example crops and user photos always start separate sets.
+The demonstration build reads the page ID from the Riverfair raster. The kit builder reads it from the generated packets and embeds only that ID and the expected pin values alongside reader code and notices. It places the first twelve hex characters of the ID on both the sheet and reader for matching. Recovery uses the full ID. The reader uses it to reject a different edition even on the first partial scan. It adds each selection to a temporary set of packets and replaces the current set only when all images decode and the valid packets agree. An image with no readable code contributes nothing. A repeated position cannot advance the counter. The set can hold at most 12 packets of 450 bytes each. The example crops and user photos always start separate sets.
 
 That early page check is only a filter. Recovery still requires the complete stream check, the expected file pins and a successful receipt replay.
+
+### Local follow-up searches
+
+The original search displays only the returned byte ranges. A separate search accepts up to five words. It runs a new `chunk` query with all terms, relevance ranking and limit four on the recovered V5 bytes. Knolo checks both query and read decisions for the original principal before any matching chunks appear. The local result root and text are cleared when the user edits the search or changes photos. A new lookup leaves the original receipt and downloads intact.
 
 The sample uses a conservative page size so an ordinary A4 layout can carry four redundant tiles. It does not provide secrecy or control over copying. Only use material you can share publicly.

@@ -3,6 +3,7 @@ import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader';
 import { verifyKnoloReceiptBundleV1, mountKnowledgeImageV5 } from '@knolo/core';
 import { assemble, checkPins, DATA, MAX_UNPACKED, TOTAL } from '../src/wire.mjs';
 import { addViews, cropFor } from './views.mjs';
+import { findNotes } from './search.mjs';
 
 const $ = (s) => document.getElementById(s);
 const make = (tag, s) => {
@@ -14,7 +15,8 @@ const set = (id, s) => {
   $(id).textContent = s;
 };
 const embeddedScript = document.currentScript.textContent;
-const sample = 'data:image/png;base64,' + __SAMPLE_PNG__;
+const field = __SAMPLE_PNG__ === null;
+const sample = field ? null : 'data:image/png;base64,' + __SAMPLE_PNG__;
 const unbase = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const rs = ReedSolomonErasure.fromBytes(unbase(__RS_BINARY__));
 prepareZXingModule({ overrides: { wasmBinary: unbase(__ZX_BINARY__) } });
@@ -31,16 +33,20 @@ let busy = false,
   step = 0,
   saved = new Map();
 const mask = [1, 4, 7, 10];
-const printImage = make('img');
-printImage.id = 'hardcopy';
-printImage.alt = 'Riverfair returns, clean copy';
-printImage.hidden = true;
-printImage.src = sample;
-document.body.append(printImage);
-$('print').onclick = async () => {
-  await printImage.decode();
-  window.print();
-};
+if (field) {
+  set('edition', __PAGE_ID__.slice(0, 12));
+} else {
+  const printImage = make('img');
+  printImage.id = 'hardcopy';
+  printImage.alt = 'Riverfair returns, clean copy';
+  printImage.hidden = true;
+  printImage.src = sample;
+  document.body.append(printImage);
+  $('print').onclick = async () => {
+    await printImage.decode();
+    window.print();
+  };
+}
 $('save').onclick = () => {
   // Rebuild only from the shipped template, never the changing DOM or a visitor's photo.
   const raw = __PAGE__.replace(
@@ -49,11 +55,19 @@ $('save').onclick = () => {
   );
   const a = make('a');
   a.href = URL.createObjectURL(new Blob([raw], { type: 'text/html;charset=utf-8' }));
-  a.download = 'leaf-relay.html';
+  a.download = field ? 'leaf-' + __PAGE_ID__.slice(0, 12) + '.html' : 'leaf-relay.html';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 };
+function clearLookups() {
+  $('matches').replaceChildren();
+  set('found', '');
+}
+$('words').oninput = clearLookups;
 function clearEvidence() {
+  $('ask').onsubmit = null;
+  $('words').value = '';
+  clearLookups();
   $('result').hidden = true;
   $('preview').hidden = false;
   $('evidence').open = false;
@@ -74,6 +88,19 @@ function resetNotice() {
   set('try', 'Recover guide');
   set('split', 'Try two close-ups');
   set('hint', 'Tap a tile to cover it or bring it back.');
+}
+function resetField() {
+  if (busy) return;
+  clearEvidence();
+  mode = 'photos';
+  saved.clear();
+  custom.value = '';
+  $('pieces').hidden = false;
+  $('controls').dataset.alert = 'false';
+  board();
+  set('try', 'Choose photos');
+  set('status', '8 needed');
+  set('announce', 'Use a photo of the page or several close-ups. Overlap is fine.');
 }
 function showExample(blanks) {
   if (busy) return;
@@ -98,26 +125,28 @@ const region = (i) => [
   172 / 841.89,
 ];
 for (let i = 0; i < TOTAL; i++) {
-  const btn = make('button');
-  const [x, y, w, h] = region(i);
-  btn.type = 'button';
-  btn.className = 'tile';
-  btn.dataset.pos = String(i + 1).padStart(2, '0');
-  btn.setAttribute('aria-label', 'Cover tile ' + (i + 1));
-  Object.assign(btn.style, {
-    left: 100 * x + '%',
-    top: 100 * y + '%',
-    width: 100 * w + '%',
-    height: 100 * h + '%',
-  });
-  btn.addEventListener('click', () => {
-    if (busy || mode !== 'sheet') return;
-    if (hidden.has(i)) hidden.delete(i);
-    else hidden.add(i);
-    resetNotice();
-  });
-  buttons.push(btn);
-  $('tiles').append(btn);
+  if (!field) {
+    const btn = make('button');
+    const [x, y, w, h] = region(i);
+    btn.type = 'button';
+    btn.className = 'tile';
+    btn.dataset.pos = String(i + 1).padStart(2, '0');
+    btn.setAttribute('aria-label', 'Cover tile ' + (i + 1));
+    Object.assign(btn.style, {
+      left: 100 * x + '%',
+      top: 100 * y + '%',
+      width: 100 * w + '%',
+      height: 100 * h + '%',
+    });
+    btn.addEventListener('click', () => {
+      if (busy || mode !== 'sheet') return;
+      if (hidden.has(i)) hidden.delete(i);
+      else hidden.add(i);
+      resetNotice();
+    });
+    buttons.push(btn);
+    $('tiles').append(btn);
+  }
   const bar = make('span');
   bars.push(bar);
   $('meter').append(bar);
@@ -125,11 +154,13 @@ for (let i = 0; i < TOTAL; i++) {
 function lock(flag) {
   busy = flag;
   for (const b of [...buttons, $('try'), $('clear'), $('column'), $('split'), custom])
-    b.disabled = flag;
+    if (b) b.disabled = flag;
   $('controls').setAttribute('aria-busy', String(flag));
 }
-$('column').onclick = () => showExample(mask);
-$('clear').onclick = () => showExample([]);
+if (!field) {
+  $('column').onclick = () => showExample(mask);
+  $('clear').onclick = () => showExample([]);
+}
 function problem(message) {
   clearEvidence();
   $('controls').dataset.alert = 'true';
@@ -170,7 +201,8 @@ custom.onchange = () => {
   if (files.length && !busy) read('photos', files);
 };
 $('split').onclick = () => {
-  if (mode === 'sheet') read('example', [0]);
+  if (field) resetField();
+  else if (mode === 'sheet') read('example', [0]);
   else showExample(mask);
 };
 async function expand(data) {
@@ -278,21 +310,45 @@ const attach = (data, name, label, type) => {
   $('downloads').append(a);
 };
 function reveal({ r, record, report, passages }) {
-  const match = passages.find((p) => p.startsWith('source: notes/tern8.md\n'));
-  const carton = match?.match(/Each intact carton stamped TERN8 holds ([0-9]+) clips\./);
-  if (!carton || !match.includes('Each loose clip counts once.'))
-    throw Error('Missing carton rule');
-  const size = Number(carton[1]);
-  const total = 3 * size + 2;
+  if (!passages.length) throw Error('Missing recorded passage');
+  if (field) {
+    set('answer', 'Recorded search for “' + record.receipt.query + '”');
+    for (const p of passages) $('source').append(make('p', p));
+  } else {
+    const match = passages.find((p) => p.startsWith('source: notes/tern8.md\n'));
+    const carton = match?.match(/Each intact carton stamped TERN8 holds ([0-9]+) clips\./);
+    if (!carton || !match.includes('Each loose clip counts once.'))
+      throw Error('Missing carton rule');
+    const size = Number(carton[1]);
+    const total = 3 * size + 2;
+    set('answer', '3 × ' + size + ' + 2 = ' + total + ' clips');
+    $('source').append(
+      make('span', 'From the guide '),
+      make('p', carton[0] + ' Each loose clip counts once.')
+    );
+  }
+  $('ask').onsubmit = (event) => {
+    event.preventDefault();
+    clearLookups();
+    try {
+      const { notes, result } = findNotes(r.files.image, record, $('words').value);
+      if (!notes.length) {
+        set('found', 'No matching note. Try fewer words or a different spelling.');
+        return;
+      }
+      set('found', notes.length === 1 ? '1 matching note' : notes.length + ' matching notes');
+      for (const note of notes) $('matches').append(make('p', note));
+      const proof = make('details');
+      proof.append(make('summary', 'Local query result root'), make('code', result.resultRoot));
+      $('matches').append(proof);
+    } catch (error) {
+      set('found', error.message.startsWith('Use one') ? error.message : 'Could not check this lookup.');
+    }
+  };
   set('status', 'Check passed');
   set(
     'announce',
     r.positions.length + ' decoded tiles. Three files recovered. The original search replayed.'
-  );
-  set('answer', '3 × ' + size + ' + 2 = ' + total + ' clips');
-  $('source').append(
-    make('span', 'From the guide '),
-    make('p', carton[0] + ' Each loose clip counts once.')
   );
   set(
     'readstats',
@@ -309,7 +365,7 @@ function reveal({ r, record, report, passages }) {
     ['Guide SHA-256', report.byteSha256],
     ['State root', report.stateRoot],
     ['Receipt SHA-256', pin.receiptSha256],
-    ['Source range', match.split('\n').slice(0, 2).join(' · ')],
+    ['Source ranges', passages.map((p) => p.split('\n').slice(0, 2).join(' · ')).join(' / ')],
   ];
   for (const [k, v] of facts) {
     const row = make('div');
@@ -334,9 +390,11 @@ function explain(error) {
   }
   const retry = mode === 'sheet' ? '' : ' Choose photos of the same sheet.';
   if (message.startsWith('Unexpected') || message.includes('different guide'))
-    return 'This reader accepts only the original Riverfair edition.' + retry;
+    return field
+      ? 'That page does not match this reader. Check the edition number.'
+      : 'This reader accepts only the original Riverfair edition.' + retry;
   if (/^(Use a focused|Choose |Mixed pages|Two tiles disagree)/.test(message)) return message;
-  return 'Could not replay the guide. Try a clearer view or open the sample in a current browser.';
+  return 'Could not replay the guide. Try a clearer view or use a current browser.';
 }
 
 async function read(next, views) {
@@ -349,7 +407,7 @@ async function read(next, views) {
     saved.clear();
     step = 0;
     $('pieces').hidden = false;
-    $('sheet').hidden = true;
+    if (!field) $('sheet').hidden = true;
     board();
   }
   set('status', 'Decoding');
@@ -401,4 +459,5 @@ $('try').onclick = () => {
   if (mode === 'photos' && saved.size < DATA) return custom.click();
   read(mode, mode === 'example' ? [step === 1 ? 1 : 0] : []);
 };
-showExample(mask);
+if (field) resetField();
+else showExample(mask);

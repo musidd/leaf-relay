@@ -19,6 +19,7 @@ const usage = [
   'node src/leaf.mjs demo',
   'node src/leaf.mjs read <pin.json> <new-folder> <photo.jpg|scan.png> [...]',
   'node src/leaf.mjs build <new-folder>',
+  'node src/leaf.mjs kit <public-notes.json> <new-folder>',
   'node src/leaf.mjs press <public-pack-folder> <new-file.pdf>',
 ].join('\n');
 const [mode, ...args] = process.argv.slice(2);
@@ -55,6 +56,14 @@ async function issue(directory, output, titleInfo = {}) {
 }
 
 async function main() {
+  if (mode === 'kit' && args.length === 2) {
+    const { makeKit } = await import('./kit.mjs');
+    const kit = await makeKit(...args);
+    say('Edition ' + kit.edition + ' verified. ' + kit.used + ' of ' + kit.capacity + ' compressed bytes.');
+    say('Open reader.html offline. Add top-left.png, then bottom-right.png. Print sheet.pdf on A4.');
+    say('Keep the matching reader and page together. Anyone with eight tiles can read the notes.');
+    return;
+  }
   if (mode === 'build' && args.length === 1) {
     const dir = resolve(args[0]);
     await publishFixture(dir);

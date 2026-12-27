@@ -3,16 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Cover four of twelve QR codes and recover an entire Knolo guide from a page. Test a real local receipt replay, then stitch together two close-ups.">
-<title>Leaf Relay · A handbook on paper</title>
+<!--demo--><meta name="description" content="Cover four of twelve QR codes and recover an entire Knolo guide from a page. Test a real local receipt replay, then stitch together two close-ups.">
+<title>Leaf Relay · A handbook on paper</title><!--end-->
+<!--field--><meta name="description" content="Scan any eight codes on a matching Leaf Relay sheet to search a Knolo guide offline.">
+<title>Leaf Relay · Scan your sheet</title><!--end-->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23006455'/%3E%3Cpath fill='%23e3fff5' d='M10 7h8v8h-8zm12 0h8v8h-8zM10 19h8v14h-8zm12 0h8v6h-8z'/%3E%3C/svg%3E">
 <style>/* STYLES */</style>
 </head>
-<body>
+<body<!--field--> class="field"<!--end-->>
 <header>
 <div class="wrap mast">
 <div class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><g fill="currentColor"><path d="M2 1h6v6H2zm10 0h6v6h-6zm10 0h6v6h-6zM2 11h6v6H2zm20 0h6v6h-6zM2 21h6v6H2zm10 0h6v6h-6z"/><path fill="#51ba97" d="M12 11h6v6h-6zm10 10h6v6h-6z"/></g></svg>Leaf Relay</div>
-<div class="actions"><button id="print">Print sheet</button><button id="save">Save reader</button></div>
+<div class="actions"><!--demo--><button id="print">Print sheet</button><!--end--><button id="save">Save reader</button></div>
 </div>
 </header>
 <main class="wrap">
@@ -20,16 +22,21 @@
 <div class="bench">
 <div class="intro">
 <p class="tag">Knolo V5 &nbsp;/&nbsp; Offline field guide</p>
-<h1>Tear off a third.<br>Read the rest.</h1>
-<p class="lead">This page carries a tiny handbook, its reading rules and a search receipt. Cover any four codes. Eight good ones can bring back all three files.</p>
+<!--demo--><h1>Tear off a third.<br>Read the rest.</h1>
+<p class="lead">This page carries a tiny handbook, its reading rules and a search receipt. Cover any four codes. Eight good ones can bring back all three files. Then try searching for another rule.</p>
+<a class="guide-link" href="https://github.com/musidd/leaf-relay#make-a-sheet-for-your-own-notes" target="_blank" rel="noreferrer noopener">Make a sheet for your own notes <span aria-hidden="true">↗</span></a><!--end-->
+<!--field--><h1>Scan your sheet.</h1>
+<p class="lead">Match the edition below to the code at the foot of your sheet. Add photos until eight squares turn green. You can then search the guide offline.</p>
+<p class="stamp">Edition <strong id="edition"></strong></p><!--end-->
 </div>
-<section class="desk" aria-label="Sample printout and controls">
-<div class="tools"><button id="column">Cover a column</button><button id="clear">Show all</button>
+<section class="desk" aria-label="Sheet and photos">
+<div class="tools"><!--demo--><button id="column">Cover a column</button><button id="clear">Show all</button><!--end-->
 <label class="upload" for="photo">Add photos<input id="photo" type="file" accept="image/png,image/jpeg" multiple></label></div>
-<div id="sheet">
+<!--demo--><div id="sheet">
 <img id="scan" alt="Printed Riverfair guide with twelve QR codes in three columns" width="1819" height="2573" >
 <div id="tiles" role="group" aria-label="Tap a code to cover or uncover it"></div>
 </div>
+<!--end-->
 <div id="pieces" hidden>
 <p id="view-title"></p>
 <canvas id="closeup" hidden></canvas>
@@ -47,23 +54,38 @@
 <p id="announce" role="status" aria-live="polite" aria-atomic="true">The reader works from the visible pixels.</p>
 </div>
 <div id="preview">
-<p class="tag">Riverfair returns</p>
+<!--demo--><p class="tag">Riverfair returns</p>
 <h2>Did all 26 clips come back?</h2>
-<p>The crew counted three sealed TERN8 cartons and two loose clips. An older carton looks identical. Read the guide before closing the order.</p>
+<p>The crew counted three sealed TERN8 cartons and two loose clips. An older carton looks identical. Read the guide before closing the order.</p><!--end-->
+<!--field--><p class="tag">First time here?</p>
+<h2>Try the two sample views</h2>
+<p>Choose <b>Add photos</b>. Select <b>top-left.png</b>, then <b>bottom-right.png</b> from the kit. The reader starts empty. Each view adds four codes.</p><!--end-->
 </div>
 <div id="result" hidden>
 <div class="verified">Receipt replayed locally</div>
 <h2 id="answer"></h2>
 <div id="source"></div>
-<p class="fine">Knolo verifies the search. The count assumes the cartons are sealed and correctly labelled.</p>
+<!--demo--><p class="fine">Knolo verifies the search. The count assumes the cartons are sealed and correctly labelled.</p><!--end-->
+<!--field--><p class="fine">Knolo checked the recorded search against this guide. The author is responsible for the claims.</p><!--end-->
 <details id="evidence"><summary>Inspect the evidence</summary><p id="readstats"></p>
 <dl id="facts"></dl><div id="downloads"></div>
 </details>
+<section id="lookup" aria-labelledby="lookup-title">
+<h2 id="lookup-title">Search this copy</h2>
+<p class="fine">Find a different note in the recovered guide. New searches run on your device and stay separate from the original receipt.</p>
+<form id="ask">
+<label for="words">Find all words</label>
+<div><input id="words" type="search" maxlength="164" required spellcheck="false" autocomplete="off" autocapitalize="none"><button type="submit">Find</button></div>
+<!--demo--><p class="fine">Try <b>closeout</b> or <b>TERN6</b>.</p><!--end-->
+</form>
+<p id="found" role="status"></p>
+<div id="matches"></div>
+</section>
 </div>
 </section>
 </div>
 <section class="qa" aria-label="About Leaf Relay">
-<details><summary>How can four codes go missing?</summary>
+<!--demo--><details><summary>How can four codes go missing?</summary>
 <p>Eight tiles carry the compressed bytes and four carry recovery data. A Reed–Solomon decoder reconstructs the set from any eight distinct readable tiles. The sample starts with the middle column covered. Uncover one and try losing a different tile. With only seven, recovery stops.</p>
 <p>The reader blanks the covered areas before decoding. It compares the three reconstructed files with this edition’s saved fingerprints, then uses Knolo’s own library to replay the recorded search. A matching fingerprint identifies the file. It cannot vouch for the author or the physical contents of a box.</p>
 </details>
@@ -73,7 +95,14 @@
 <p>Use <b>Save reader</b> for a standalone copy with the example page. Open that file without a connection. It includes the QR image, fingerprint list and reader code. The guide itself comes from decoding the image. The tests use digital renders and simulated damage. A particular printer or phone may behave differently.</p>
 </details>
 <details><summary>About the sample and licenses</summary>
-<p>Riverfair and its stock are fictional. This independent, AI-built entry for the Knolo open-source challenge demonstrates a print handoff. This reader accepts the Riverfair edition only. The companion command line tools can print other small public guides.</p>
+<p>Riverfair and its stock are fictional. This independent, AI-built entry for the Knolo open-source challenge demonstrates a print handoff. This reader accepts the Riverfair edition only. The kit command makes a printable sheet and a matching offline reader from your own public notes.</p><!--end-->
+<!--field--><details><summary>How do the reader and sheet fit together?</summary>
+<p>This file contains the reader and the expected fingerprints for one edition. The notes and original search travel in the codes on the page. You need eight different readable codes from that same page. Overlap is fine.</p>
+<p>Keep a white margin around each code. Use several close-ups in even light. Select up to twelve PNG or JPEG photos at once. Each must be at most 20 megapixels and 20 MiB. <b>Start over</b> clears the collected tiles and results.</p>
+<p>Check the origin of the reader before opening it. The short edition number helps you pair the files. Ask your publisher for full fingerprints to check what you received.</p>
+</details>
+<details><summary>About the reader</summary>
+<p>Leaf Relay is an independent, AI-built tool for public Knolo guides. The publisher determines the content and license of the notes.</p><!--end-->
 <details><summary>Open-source notices</summary><pre id="licenses">@@LICENCES@@</pre></details>
 </details>
 </section>

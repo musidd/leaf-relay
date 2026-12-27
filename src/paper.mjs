@@ -12,12 +12,16 @@ const line = color('B9CDD0'),
 const w = 595.28,
   h = 841.89;
 const fmt = (i) => String(i + 1).padStart(2, '0');
-function codesAsPath(packet) {
+export function qrMatrix(packet) {
   const { modules: m } = QRCode.create([{ data: packet, mode: 'byte' }], {
     version: 16,
     errorCorrectionLevel: 'M',
   });
   if (m.size !== 81) throw Error('Wrong QR dimensions');
+  return m;
+}
+function codesAsPath(packet) {
+  const m = qrMatrix(packet);
   let path = '';
   for (let r = 0; r < m.size; r++) {
     let c = 0;
@@ -43,6 +47,7 @@ export async function sheet(
     title = 'Knolo field guide',
     line1 = 'Read one page offline with Leaf Relay.',
     absent = [],
+    pageId,
   } = {}
 ) {
   if (packets.length !== TOTAL) throw Error('Need all 12 tiles to make the master');
@@ -121,7 +126,9 @@ export async function sheet(
   );
   text('LFR1   /   A4', 493, 808, 8.8, mono, sub, 72);
   text(
-    'GUIDE    ' + pin.slice(0, 24) + '    /    Compare the full pin before use.',
+    pageId
+      ? 'EDITION   ' + pageId.slice(0, 12) + '    /    GUIDE   ' + pin.slice(0, 24)
+      : 'GUIDE    ' + pin.slice(0, 24) + '    /    Compare the full pin before use.',
     x,
     823,
     8.9,
