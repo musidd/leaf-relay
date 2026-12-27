@@ -43,4 +43,10 @@ Printed numbers run from 01 through 12 in reading order. The first eight carry d
 4. Match each stream to its expected file digest and check the receipt's guide digest and state root. The page's internal checks alone cannot establish who made the page.
 5. Replay the original search through Knolo. The browser uses the core verifier on its pinned Riverfair edition. The CLI uses receipt verify and cite. The demo also mounts the reconstructed guide and runs a new MCP search with the recovered reader policy.
 
+### Multiple photos in the browser
+
+The build reads the page ID from the sample raster. The reader uses it to reject a different edition even on the first partial scan. It adds each selection to a temporary set of packets and replaces the current set only when all images decode and the valid packets agree. An image with no readable code contributes nothing. A repeated position cannot advance the counter. The set can hold at most 12 packets of 450 bytes each. The example crops and user photos always start separate sets.
+
+That early page check is only a filter. Recovery still requires the complete stream check, the expected file pins and a successful receipt replay.
+
 The sample uses a conservative page size so an ordinary A4 layout can carry four redundant tiles. It does not provide secrecy or control over copying. Only use material you can share publicly.

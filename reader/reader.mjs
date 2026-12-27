@@ -1,7 +1,8 @@
 import { ReedSolomonErasure } from '@digitaldefiance/reed-solomon-erasure.wasm/browser';
 import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader';
 import { verifyKnoloReceiptBundleV1, mountKnowledgeImageV5 } from '@knolo/core';
-import { assemble, checkPins, MAX_UNPACKED } from '../src/wire.mjs';
+import { assemble, checkPins, DATA, MAX_UNPACKED, TOTAL } from '../src/wire.mjs';
+import { addViews, cropFor } from './views.mjs';
 
 const $ = (s) => document.getElementById(s);
 const make = (tag, s) => {
@@ -24,9 +25,11 @@ const hidden = new Set();
 const buttons = [],
   bars = [],
   links = [];
+const crop = $('closeup');
 let busy = false,
-  photoUrl = '',
-  hasPhoto = false;
+  mode = 'sheet',
+  step = 0,
+  saved = new Map();
 const mask = [1, 4, 7, 10];
 const printImage = make('img');
 printImage.id = 'hardcopy';
@@ -61,40 +64,28 @@ function clearEvidence() {
 function resetNotice() {
   clearEvidence();
   $('controls').dataset.alert = 'false';
-  set(
-    'announce',
-    hasPhoto ? 'Processing stays on this device.' : 'The reader works from the visible pixels.'
-  );
-  set(
-    'status',
-    hasPhoto
-      ? 'Riverfair edition only'
-      : hidden.size <= 4
-        ? 'Ready to test'
-        : 'Fewer than eight visible'
-  );
-  set('count', hasPhoto ? 'Photo loaded' : 12 - hidden.size + ' of 12 visible');
-  $('meter').hidden = hasPhoto;
-  for (let i = 0; i < 12; i++) {
+  set('announce', 'The reader works from the visible pixels.');
+  set('status', hidden.size <= 4 ? 'Ready to test' : 'Fewer than eight visible');
+  set('count', TOTAL - hidden.size + ' of 12 visible');
+  for (let i = 0; i < TOTAL; i++) {
     buttons[i].setAttribute('aria-pressed', String(hidden.has(i)));
     bars[i].classList.toggle('lost', hidden.has(i));
   }
-  set('try', hasPhoto ? 'Read this photo' : 'Recover guide');
-  set(
-    'hint',
-    hasPhoto ? 'Use Show all to return to the example.' : 'Tap a tile to cover it or bring it back.'
-  );
+  set('try', 'Recover guide');
+  set('split', 'Try two close-ups');
+  set('hint', 'Tap a tile to cover it or bring it back.');
 }
 function showExample(blanks) {
   if (busy) return;
-  hasPhoto = false;
-  if (photoUrl) URL.revokeObjectURL(photoUrl);
-  photoUrl = '';
+  mode = 'sheet';
+  step = 0;
+  saved.clear();
   custom.value = '';
   reader.src = sample;
-  reader.alt = 'Riverfair paper guide with twelve codes';
-  $('sheet').classList.remove('custom');
-  $('tiles').hidden = false;
+  $('pieces').hidden = true;
+  $('sheet').hidden = false;
+  $('board').replaceChildren();
+  crop.width = crop.height = 0;
   hidden.clear();
   for (const i of blanks) hidden.add(i);
   resetNotice();
@@ -106,7 +97,7 @@ const region = (i) => [
   172 / 595.28,
   172 / 841.89,
 ];
-for (let i = 0; i < 12; i++) {
+for (let i = 0; i < TOTAL; i++) {
   const btn = make('button');
   const [x, y, w, h] = region(i);
   btn.type = 'button';
@@ -120,7 +111,7 @@ for (let i = 0; i < 12; i++) {
     height: 100 * h + '%',
   });
   btn.addEventListener('click', () => {
-    if (busy || hasPhoto) return;
+    if (busy || mode !== 'sheet') return;
     if (hidden.has(i)) hidden.delete(i);
     else hidden.add(i);
     resetNotice();
@@ -133,7 +124,8 @@ for (let i = 0; i < 12; i++) {
 }
 function lock(flag) {
   busy = flag;
-  for (const b of [...buttons, $('try'), $('clear'), $('column'), custom]) b.disabled = flag;
+  for (const b of [...buttons, $('try'), $('clear'), $('column'), $('split'), custom])
+    b.disabled = flag;
   $('controls').setAttribute('aria-busy', String(flag));
 }
 $('column').onclick = () => showExample(mask);
@@ -144,21 +136,42 @@ function problem(message) {
   set('status', 'Can’t recover');
   set('announce', message);
 }
-custom.onchange = () => {
-  const file = custom.files?.[0];
-  if (!file || busy) return;
-  if (!['image/png', 'image/jpeg'].includes(file.type) || file.size > 20 * 1024 * 1024) {
-    showExample(mask);
-    return problem('Choose a JPEG or PNG under 20 MB.');
+function board() {
+  const demo = mode === 'example';
+  const positions = [];
+  $('board').replaceChildren();
+  for (let i = 0; i < TOTAL; i++) {
+    const label = String(i + 1).padStart(2, '0');
+    const span = make('span', label);
+    if (saved.has(i)) {
+      span.className = 'read';
+      positions.push(label);
+    }
+    bars[i].classList.toggle('lost', !saved.has(i));
+    $('board').append(span);
   }
-  if (photoUrl) URL.revokeObjectURL(photoUrl);
-  photoUrl = URL.createObjectURL(file);
-  reader.src = photoUrl;
-  reader.alt = 'Your local photo of the Riverfair sheet';
-  hasPhoto = true;
-  $('sheet').classList.add('custom');
-  $('tiles').hidden = true;
-  resetNotice();
+  $('board').setAttribute('aria-label', 'Tiles read, ' + (positions.join(', ') || 'none'));
+  set('count', saved.size + ' of 12 read');
+  set('view-title', demo ? 'Example close-up ' + Math.max(1, step) + ' of 2' : 'Your photo set');
+  set(
+    'hint',
+    demo
+      ? 'Two crops from opposite corners of the sample sheet.'
+      : 'Add a photo of any missing codes. Your photos stay on this device.'
+  );
+  set('split', 'Start over');
+  if (demo) set('try', step === 1 ? 'Scan second close-up' : 'Try two close-ups');
+  else set('try', saved.size < DATA ? 'Add more photos' : 'Check collected tiles');
+  crop.hidden = !demo || !step;
+}
+custom.onchange = () => {
+  const files = Array.from(custom.files || []);
+  custom.value = '';
+  if (files.length && !busy) read('photos', files);
+};
+$('split').onclick = () => {
+  if (mode === 'sheet') read('example', [0]);
+  else showExample(mask);
 };
 async function expand(data) {
   const ds = new DecompressionStream('deflate-raw');
@@ -177,32 +190,22 @@ async function expand(data) {
   }
   return out.subarray(0, offset);
 }
-async function decode() {
-  await reader.decode();
-  const w = reader.naturalWidth,
-    h = reader.naturalHeight;
+function draw(img, canvas, rect) {
+  const [x, y, w, h] = rect;
   if (w < 128 || h < 128 || w * h > 20000000)
     throw Error('Use a focused JPEG or PNG up to 20 megapixels.');
-  const canvas = make('canvas');
   const scale = Math.min(1, 3100 / Math.max(w, h));
   canvas.width = Math.round(w * scale);
   canvas.height = Math.round(h * scale);
   const ctx = canvas.getContext('2d', { willReadFrequently: true, alpha: false });
   ctx.fillStyle = 'white';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(reader, 0, 0, canvas.width, canvas.height);
-  // Remove pixels before barcode detection. No tile list or text cache is passed to the decoder.
-  if (!hasPhoto)
-    for (const i of hidden) {
-      const [x, y, s, t] = region(i);
-      ctx.fillRect(
-        Math.floor(x * w),
-        Math.floor(y * h),
-        Math.ceil(s * w) + 2,
-        Math.ceil(t * h) + 2
-      );
-    }
-  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, x, y, w, h, 0, 0, canvas.width, canvas.height);
+  return ctx;
+}
+async function scan(ctx) {
+  const { width, height } = ctx.canvas;
+  const pixels = ctx.getImageData(0, 0, width, height);
   const hits = await readBarcodes(pixels, {
     formats: ['QRCode'],
     maxNumberOfSymbols: 40,
@@ -210,12 +213,47 @@ async function decode() {
     tryRotate: true,
     tryInvert: false,
   });
-  const r = await assemble(
-    hits.map((z) => new Uint8Array(z.bytes)),
-    rs,
-    expand
-  );
-  if (!hasPhoto && r.positions.some((i) => hidden.has(i)))
+  return hits.map((hit) => new Uint8Array(hit.bytes));
+}
+async function photo(file) {
+  if (!['image/png', 'image/jpeg'].includes(file.type) || file.size > 20 * 1024 * 1024)
+    throw Error('Choose JPEG or PNG files up to 20 MiB each.');
+  const url = URL.createObjectURL(file);
+  const img = make('img');
+  const canvas = make('canvas');
+  try {
+    img.src = url;
+    await img.decode().catch(() => {
+      throw Error('Choose a readable JPEG or PNG.');
+    });
+    const ctx = draw(img, canvas, [0, 0, img.naturalWidth, img.naturalHeight]);
+    return await scan(ctx);
+  } finally {
+    img.removeAttribute('src');
+    URL.revokeObjectURL(url);
+    canvas.width = canvas.height = 0;
+  }
+}
+async function example(index) {
+  await reader.decode();
+  const rect = cropFor(index, reader.naturalWidth, reader.naturalHeight);
+  return scan(draw(reader, crop, rect));
+}
+async function fromSheet() {
+  await reader.decode();
+  const rect = [0, 0, reader.naturalWidth, reader.naturalHeight];
+  const ctx = draw(reader, make('canvas'), rect);
+  const { width: w, height: h } = ctx.canvas;
+  // Destroy covered pixels before passing any data to the decoder.
+  for (const i of hidden) {
+    const [x, y, s, t] = region(i);
+    ctx.fillRect(Math.floor(x * w), Math.floor(y * h), Math.ceil(s * w) + 2, Math.ceil(t * h) + 2);
+  }
+  return scan(ctx);
+}
+async function verify(packets) {
+  const r = await assemble(packets, rs, expand);
+  if (mode === 'sheet' && r.positions.some((i) => hidden.has(i)))
     throw Error('A hidden tile remained visible. Reload the reader.');
   const record = await checkPins(r.files, pin);
   const report = verifyKnoloReceiptBundleV1(record, r.files.image);
@@ -286,36 +324,81 @@ function reveal({ r, record, report, passages }) {
   $('result').hidden = false;
   set('try', 'Read again');
 }
-$('try').onclick = async () => {
+
+function explain(error) {
+  const message = String(error.message);
+  const count = message.match(/^Only (\d+) distinct/);
+  if (count) {
+    const gap = DATA - Number(count[1]);
+    return count[1] + ' distinct tiles read. Uncover ' + gap + ' more to reach eight.';
+  }
+  const retry = mode === 'sheet' ? '' : ' Choose photos of the same sheet.';
+  if (message.startsWith('Unexpected') || message.includes('different guide'))
+    return 'This reader accepts only the original Riverfair edition.' + retry;
+  if (/^(Use a focused|Choose |Mixed pages|Two tiles disagree)/.test(message)) return message;
+  return 'Could not replay the guide. Try a clearer view or open the sample in a current browser.';
+}
+
+async function read(next, views) {
   if (busy) return;
   clearEvidence();
   lock(true);
   $('controls').dataset.alert = 'false';
-  set('announce', 'Looking for legible codes on the page…');
+  if (mode !== next || (next === 'example' && views[0] === 0)) {
+    mode = next;
+    saved.clear();
+    step = 0;
+    $('pieces').hidden = false;
+    $('sheet').hidden = true;
+    board();
+  }
   set('status', 'Decoding');
+  set('announce', 'Looking for legible codes…');
   await new Promise((done) => setTimeout(done, 24));
   try {
-    reveal(await decode());
-  } catch (err) {
-    const s = String(err.message);
-    const count = s.match(/^Only (\d+) distinct/);
-    if (count)
-      problem(
-        count[1] +
-          ' distinct tiles read. ' +
-          (hasPhoto
-            ? 'Retake the photo with at least eight clear tiles.'
-            : 'Uncover ' + (8 - Number(count[1])) + ' more to reach eight.')
-      );
-    else if (s.startsWith('Unexpected') || s.includes('different guide'))
-      problem('This page is from another edition. This reader is pinned to the Riverfair sample.');
-    else if (s.startsWith('Use a focused')) problem(s);
-    else
-      problem(
-        'Could not replay the guide. Try a clear photo or reload the sample in a current browser.'
-      );
+    if (mode === 'sheet') {
+      reveal(await verify(await fromSheet()));
+      return;
+    }
+    if (views.length) {
+      const scanView = async (view, i) => {
+        if (mode === 'example') return example(view);
+        set('announce', 'Reading photo ' + (i + 1) + ' of ' + views.length + ' on this device…');
+        return photo(view);
+      };
+      const batch = await addViews(saved, views, scanView, __PAGE_ID__);
+      saved = batch.found;
+      if (mode === 'example') step++;
+      board();
+      const need = DATA - saved.size;
+      if (need > 0) {
+        set('status', need + ' more needed');
+        let found = 'No readable codes found.';
+        if (batch.added) found = batch.added + (batch.added === 1 ? ' new code.' : ' new codes.');
+        else if (batch.repeated) found = 'These codes were already counted.';
+        const tip =
+          mode === 'example'
+            ? 'Scan the second corner to add four different codes.'
+            : 'Photograph unchecked positions in good light.';
+        set('announce', found + ' ' + tip);
+        return;
+      }
+    }
+    reveal(await verify(saved.values()));
+    if (mode === 'example') set('try', 'Try two close-ups again');
+    else set('try', 'Check collected tiles');
+  } catch (error) {
+    if (mode !== 'sheet') board();
+    problem(explain(error));
   } finally {
     lock(false);
+    if (mode !== 'sheet' && window.matchMedia('(max-width: 810px)').matches)
+      $('controls').scrollIntoView({ block: 'nearest' });
   }
+}
+$('try').onclick = () => {
+  if (busy) return;
+  if (mode === 'photos' && saved.size < DATA) return custom.click();
+  read(mode, mode === 'example' ? [step === 1 ? 1 : 0] : []);
 };
 showExample(mask);

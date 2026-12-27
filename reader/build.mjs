@@ -1,6 +1,8 @@
 // Usage: node reader/build.mjs new-reader.html
 // Only pixels, pins, application code and license notices go in the reader.
 import { build } from 'esbuild';
+import { readPixels, readTiles } from '../src/scan.mjs';
+import { collect, TOTAL } from '../src/wire.mjs';
 import { readFileSync as read, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,10 +26,16 @@ const licenses = [
 const page = text('reader/page.html')
   .replace('/* STYLES */', () => text('reader/reader.css'))
   .replace('@@LICENCES@@', () => encode(licenses));
+// Pin the QR page ID from the shipped raster so a wrong first photo cannot
+// fill the tile board. Only the digest is bundled. File pins are still required.
+const sheet = join(base, 'paper/riverfair.png');
+const decoded = await collect(await readTiles(readPixels(sheet)));
+if (decoded.found.size !== TOTAL) throw Error('Expected an intact sample sheet');
 const defs = {
+  __PAGE_ID__: decoded.first.page,
   __PINS__: JSON.parse(text('fixture/pin.json')),
   __PAGE__: page,
-  __SAMPLE_PNG__: b64(join(base, 'paper/riverfair.png')),
+  __SAMPLE_PNG__: b64(sheet),
   __RS_BINARY__: b64(
     new URL(
       './reed_solomon_erasure_bg.wasm',

@@ -13,7 +13,8 @@ Leaf Relay puts the actual V5 image, reader policy and exported query receipt in
 1. Open the [reader](https://leaf-relay.mu-sidd.chatgpt.site/). The middle column starts covered. Choose **Recover guide**. The reader blanks those pixels before it runs barcode detection.
 2. Expand **Inspect the evidence**. Download the recovered files or compare the recorded receipt and state root with [the pinned edition](fixture/pin.json).
 3. Cover one more tile and retry. With seven tiles the reader stops and clears the last result. Uncover a different tile and try again.
-4. **Save reader** creates a self-contained HTML file with the QR raster, expected pins, decoder and verification code. Open it offline. **Print sheet** always prints an intact page.
+4. Choose **Try two close-ups**. The top left corner yields four codes and no answer. **Scan second close-up** reads four more from the bottom right corner. The reader uses the pixels of each crop and combines the eight positions. **Start over** clears the set.
+5. **Save reader** creates a self-contained HTML file with the QR raster, expected pins, decoder and verification code. It excludes your photos and the current results. Open it offline. **Print sheet** always prints an intact page.
 
 The browser calls `verifyKnoloReceiptBundleV1` in `@knolo/core` and displays the byte range from the verified search. The Node demo also starts a fresh MCP server using only the recovered guide and policy.
 
@@ -52,6 +53,10 @@ node node_modules/@knolo/cli/bin/knolo.mjs receipt cite fixture/dispatch.receipt
 
 ## Use a photo, a new edition or your own small pack
 
+For this edition, print the [A4 page](paper/riverfair.pdf) and choose **Add photos** in the browser. If glare covers part of the sheet, take a close-up of a few complete tiles at a time. Leave a white border around each code. The grid marks what the reader has found, in the order of the printed page. Add another view of unchecked positions until eight are marked. Overlap is fine.
+
+Choose 1 to 12 PNG or JPEG files per selection, each up to 20 MiB and 20 megapixels. The reader handles them one at a time on your device and keeps the distinct tile packets in memory. A failed selection leaves the previous set intact and clears any displayed answer. Choosing a photo starts a separate set from the examples. **Start over**, **Show all** and **Cover a column** discard the set.
+
 ```sh
 node src/leaf.mjs read fixture/pin.json recovered paper/riverfair.png
 node src/leaf.mjs build new-edition
@@ -65,6 +70,8 @@ node reader/build.mjs offline.html
 - **reader/build.mjs** bundles this particular Riverfair edition for local browser use. It reads the page raster and pin file, without importing any of the three payload files. Use the CLI to read a different edition.
 
 ## What was tested
+
+The four [close-up tests](test/views.test.mjs) decode two separate corners of the page in both orders and verify the original receipt. They also check duplicate and damaged tiles, page mismatches, a failure partway through a selection and sequential processing of 12 views. To run these alone, use `node --test test/views.test.mjs`.
 
 The tests cover all 495 eight-tile subsets **after** barcode decoding of the printed raster. They also cover blanking pixels before the scan, seven-tile refusal, repeats, damaged tile bytes, mismatched editions, incorrect expected pins, bounded decompression and clean receiver replay. A separate MCP test asks for `closeout`, a different query from the one on paper. This demonstrates that the complete guide survived.
 

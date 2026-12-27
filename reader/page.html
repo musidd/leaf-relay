@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Cover four of twelve QR codes and recover an entire Knolo guide from a page. Test a real local receipt replay, then try a photo of the printout.">
+<meta name="description" content="Cover four of twelve QR codes and recover an entire Knolo guide from a page. Test a real local receipt replay, then stitch together two close-ups.">
 <title>Leaf Relay · A handbook on paper</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23006455'/%3E%3Cpath fill='%23e3fff5' d='M10 7h8v8h-8zm12 0h8v8h-8zM10 19h8v14h-8zm12 0h8v6h-8z'/%3E%3C/svg%3E">
 <style>/* STYLES */</style>
@@ -25,12 +25,19 @@
 </div>
 <section class="desk" aria-label="Sample printout and controls">
 <div class="tools"><button id="column">Cover a column</button><button id="clear">Show all</button>
-<label class="upload" for="photo">Use a photo<input id="photo" type="file" accept="image/png,image/jpeg"></label></div>
+<label class="upload" for="photo">Add photos<input id="photo" type="file" accept="image/png,image/jpeg" multiple></label></div>
 <div id="sheet">
 <img id="scan" alt="Printed Riverfair guide with twelve QR codes in three columns" width="1819" height="2573" >
 <div id="tiles" role="group" aria-label="Tap a code to cover or uncover it"></div>
 </div>
+<div id="pieces" hidden>
+<p id="view-title"></p>
+<canvas id="closeup" hidden></canvas>
+<div id="board" role="img" aria-label="Tile positions"></div>
+<p class="legend">Check marks show the codes the reader found.</p>
+</div>
 <span id="hint">Tap a tile to cover it or bring it back.</span>
+<button id="split" type="button">Try two close-ups</button>
 </section>
 <section class="console" aria-label="Recover the handbook">
 <div id="controls">
@@ -61,7 +68,8 @@
 <p>The reader blanks the covered areas before decoding. It compares the three reconstructed files with this edition’s saved fingerprints, then uses Knolo’s own library to replay the recorded search. A matching fingerprint identifies the file. It cannot vouch for the author or the physical contents of a box.</p>
 </details>
 <details><summary>Can I try real paper?</summary>
-<p>Print the clean sheet on A4 paper. Take an overhead photo with good light and sharp focus. Then choose <b>Use a photo</b> and load a JPEG or PNG of this edition. For best results, give the sheet most of the frame. The photo is processed in your browser.</p>
+<p>Print the clean sheet on A4 paper. Take an overhead photo with good light and sharp focus. Choose <b>Add photos</b>. If glare hides part of the page, photograph a few codes at a time. Keep a white border around each code. Use the numbered grid to find the gaps and add another picture. Overlap is fine. Repeated codes count once.</p>
+<p>Choose up to twelve JPEG or PNG files at a time, each up to 20 MiB and 20 megapixels. The reader works locally. Between selections it keeps the decoded tiles in memory and releases the photo URLs. <b>Start over</b> clears the tiles. The example close-ups use two crops of the embedded page and stay separate from your photos.</p>
 <p>Use <b>Save reader</b> for a standalone copy with the example page. Open that file without a connection. It includes the QR image, fingerprint list and reader code. The guide itself comes from decoding the image. The tests use digital renders and simulated damage. A particular printer or phone may behave differently.</p>
 </details>
 <details><summary>About the sample and licenses</summary>

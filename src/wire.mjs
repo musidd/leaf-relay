@@ -96,7 +96,9 @@ export async function parse(p) {
   return { index: p[4], length, page: hex(p.subarray(8, 40)), body: p.subarray(HEADER) };
 }
 
-export async function assemble(packets, rs, inflate) {
+// Read an incomplete set without reconstructing it. Keep at most one packet per position.
+// A new Map makes the operation atomic for callers that add photos in multiple steps.
+export async function collect(packets, edition) {
   const found = new Map();
   let first = null,
     ignored = 0,
@@ -107,22 +109,28 @@ export async function assemble(packets, rs, inflate) {
       ignored++;
       continue;
     }
+    if (edition && item.page !== edition) throw Error('Unexpected page for this edition');
     first ??= item;
     if (item.page !== first.page || item.length !== first.length)
       throw Error('Mixed pages. Use scans of a single edition.');
     if (found.has(item.index)) {
-      if (!equal(found.get(item.index), item.body))
+      if (!equal(found.get(item.index), bytes))
         throw Error('Two tiles disagree at position ' + (item.index + 1));
       repeated++;
-    } else found.set(item.index, item.body);
+    } else found.set(item.index, bytes);
   }
+  return { found, first, ignored, repeated };
+}
+
+export async function assemble(packets, rs, inflate) {
+  const { found, first, ignored, repeated } = await collect(packets);
   if (found.size < DATA)
     throw Error('Only ' + found.size + ' distinct tiles read. Need ' + DATA + '.');
   const width = first.body.length;
   const all = new Uint8Array(width * TOTAL);
   const flags = Array(TOTAL).fill(false);
-  for (const [index, body] of found) {
-    all.set(body, index * width);
+  for (const [index, packet] of found) {
+    all.set(packet.subarray(HEADER), index * width);
     flags[index] = true;
   }
   if (rs.reconstruct(all, DATA, PARITY, flags) !== 0)
