@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.v5 binary
+*.png binary
+*.jpg binary
+*.pdf binary
+*.wasm binary
+*.bin binary
+*.receipt.json -text

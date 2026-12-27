@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Cover four of twelve QR codes and recover an entire Knolo guide from a page. Test a real local receipt replay, then try a photo of the printout.">
+<title>Leaf Relay · A handbook on paper</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23006455'/%3E%3Cpath fill='%23e3fff5' d='M10 7h8v8h-8zm12 0h8v8h-8zM10 19h8v14h-8zm12 0h8v6h-8z'/%3E%3C/svg%3E">
+<style>/* STYLES */</style>
+</head>
+<body>
+<header>
+<div class="wrap mast">
+<div class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><g fill="currentColor"><path d="M2 1h6v6H2zm10 0h6v6h-6zm10 0h6v6h-6zM2 11h6v6H2zm20 0h6v6h-6zM2 21h6v6H2zm10 0h6v6h-6z"/><path fill="#51ba97" d="M12 11h6v6h-6zm10 10h6v6h-6z"/></g></svg>Leaf Relay</div>
+<div class="actions"><button id="print">Print sheet</button><button id="save">Save reader</button></div>
+</div>
+</header>
+<main class="wrap">
+<noscript>Enable JavaScript to decode this page locally. No internet connection is required after download.</noscript>
+<div class="bench">
+<div class="intro">
+<p class="tag">Knolo V5 &nbsp;/&nbsp; Offline field guide</p>
+<h1>Tear off a third.<br>Read the rest.</h1>
+<p class="lead">This page carries a tiny handbook, its reading rules and a search receipt. Cover any four codes. Eight good ones can bring back all three files.</p>
+</div>
+<section class="desk" aria-label="Sample printout and controls">
+<div class="tools"><button id="column">Cover a column</button><button id="clear">Show all</button>
+<label class="upload" for="photo">Use a photo<input id="photo" type="file" accept="image/png,image/jpeg"></label></div>
+<div id="sheet">
+<img id="scan" alt="Printed Riverfair guide with twelve QR codes in three columns" width="1819" height="2573" >
+<div id="tiles" role="group" aria-label="Tap a code to cover or uncover it"></div>
+</div>
+<span id="hint">Tap a tile to cover it or bring it back.</span>
+</section>
+<section class="console" aria-label="Recover the handbook">
+<div id="controls">
+<div class="tally"><strong id="count"></strong><span id="status"></span></div>
+<div id="meter" aria-hidden="true"></div>
+<button id="try" class="primary">Recover guide</button>
+<p id="announce" role="status" aria-live="polite" aria-atomic="true">The reader works from the visible pixels.</p>
+</div>
+<div id="preview">
+<p class="tag">Riverfair returns</p>
+<h2>Did all 26 clips come back?</h2>
+<p>The crew counted three sealed TERN8 cartons and two loose clips. An older carton looks identical. Read the guide before closing the order.</p>
+</div>
+<div id="result" hidden>
+<div class="verified">Receipt replayed locally</div>
+<h2 id="answer"></h2>
+<div id="source"></div>
+<p class="fine">Knolo verifies the search. The count assumes the cartons are sealed and correctly labelled.</p>
+<details id="evidence"><summary>Inspect the evidence</summary><p id="readstats"></p>
+<dl id="facts"></dl><div id="downloads"></div>
+</details>
+</div>
+</section>
+</div>
+<section class="qa" aria-label="About Leaf Relay">
+<details><summary>How can four codes go missing?</summary>
+<p>Eight tiles carry the compressed bytes and four carry recovery data. A Reed–Solomon decoder reconstructs the set from any eight distinct readable tiles. The sample starts with the middle column covered. Uncover one and try losing a different tile. With only seven, recovery stops.</p>
+<p>The reader blanks the covered areas before decoding. It compares the three reconstructed files with this edition’s saved fingerprints, then uses Knolo’s own library to replay the recorded search. A matching fingerprint identifies the file. It cannot vouch for the author or the physical contents of a box.</p>
+</details>
+<details><summary>Can I try real paper?</summary>
+<p>Print the clean sheet on A4 paper. Take an overhead photo with good light and sharp focus. Then choose <b>Use a photo</b> and load a JPEG or PNG of this edition. For best results, give the sheet most of the frame. The photo is processed in your browser.</p>
+<p>Use <b>Save reader</b> for a standalone copy with the example page. Open that file without a connection. It includes the QR image, fingerprint list and reader code. The guide itself comes from decoding the image. The tests use digital renders and simulated damage. A particular printer or phone may behave differently.</p>
+</details>
+<details><summary>About the sample and licenses</summary>
+<p>Riverfair and its stock are fictional. This independent, AI-built entry for the Knolo open-source challenge demonstrates a print handoff. This reader accepts the Riverfair edition only. The companion command line tools can print other small public guides.</p>
+<details><summary>Open-source notices</summary><pre id="licenses">@@LICENCES@@</pre></details>
+</details>
+</section>
+</main>
+<footer class="wrap">Leaf Relay &nbsp; / &nbsp; A paper carrier for Knolo</footer>
+<!--READER_CODE-->
+</body>
+</html>

@@ -1,0 +1,77 @@
+# Leaf Relay
+
+**Take away a column of QR codes. Recover the complete Knolo handbook and replay the search that sent it.**
+
+[Try the local reader](https://leaf-relay.mu-sidd.chatgpt.site/) · [Print the A4 sheet](paper/riverfair.pdf) · [Inspect the recorded proof](fixture/verified.json) · [Read the transport format](FORMAT.md)
+
+A volunteer returns three sealed blue cartons and two loose clips. Older cartons contain six clips, newer ones eight. The packing request says 26. The crew has a sheet, a reader and no connection to the warehouse.
+
+Leaf Relay puts the actual V5 image, reader policy and exported query receipt in the ink. Each of the 12 QR codes carries a fragment of the files. Any eight distinct readable tiles reconstruct this edition. There is no URL in the codes, and the reader needs no retrieval service.
+
+## Try it in a minute
+
+1. Open the [reader](https://leaf-relay.mu-sidd.chatgpt.site/). The middle column starts covered. Choose **Recover guide**. The reader blanks those pixels before it runs barcode detection.
+2. Expand **Inspect the evidence**. Download the recovered files or compare the recorded receipt and state root with [the pinned edition](fixture/pin.json).
+3. Cover one more tile and retry. With seven tiles the reader stops and clears the last result. Uncover a different tile and try again.
+4. **Save reader** creates a self-contained HTML file with the QR raster, expected pins, decoder and verification code. Open it offline. **Print sheet** always prints an intact page.
+
+The browser calls `verifyKnoloReceiptBundleV1` in `@knolo/core` and displays the byte range from the verified search. The Node demo also starts a fresh MCP server using only the recovered guide and policy.
+
+## Run it from a checkout
+
+Use Node 22.13 or newer and npm. The published run used Node 24.15.0 on Windows. Installation needs the npm registry. The demo and tests run locally after installation.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run demo
+npm test
+```
+
+The demo reads [the raster](paper/riverfair.png), removes the middle column, decodes tiles 01, 03, 04, 06, 07, 09, 10 and 12, and checks the three file pins. It replays the original receipt with the CLI. It then mounts the recovered image in a temporary directory, calls `knolo_search` over stdio and exports, verifies and cites a fresh receipt. No model or account is required.
+
+For three intact cartons stamped TERN8 the count is **3 × 8 + 2 = 26**. A TERN6 stamp changes that result. The arithmetic and the physical observations belong to the example. A receipt checks the recorded search against its pinned corpus. It cannot validate an inventory count, the accuracy of a source, its freshness or the identity of the publisher.
+
+## Reproduce the published receipt
+
+The printable edition uses `@knolo/box v0.1.2`, `@knolo/core v6.2.4`, `@knolo/mcp v0.2.4`, `@knolo/tools v0.2.2` and `@knolo/cli v6.2.11`.
+
+```sh
+node node_modules/@knolo/cli/bin/knolo.mjs receipt verify fixture/dispatch.receipt.json --pack fixture/guide.v5
+node node_modules/@knolo/cli/bin/knolo.mjs receipt cite fixture/dispatch.receipt.json --pack fixture/guide.v5
+```
+
+| Published value | Exact output |
+| --- | --- |
+| Image SHA-256 | `7721bed3b547ff1013e4fb8cb8a6435540ae4c37b3a3089bf6cf48ca30d0da1c` |
+| State root | `sha256-c3be8a39cd2712aa5e308dd5207ca84828290d3741cd73549680430d9e51920e` |
+| Receipt | `qr_74b6cc3d51cb40118d97f474` |
+| Verification | `ok=true`, `record-and-replay`, `allow` |
+| Citation | `sha256-d6e6adbab3f3df7c625519687265ffd40902b91afc117411c86fdb7ac8b6e48f` |
+
+[Receipt bundle](fixture/dispatch.receipt.json) · [Verify output](fixture/verified.json) · [Cite output](fixture/citation.json) · [Reader policy](fixture/policy.json)
+
+## Use a photo, a new edition or your own small pack
+
+```sh
+node src/leaf.mjs read fixture/pin.json recovered paper/riverfair.png
+node src/leaf.mjs build new-edition
+node src/leaf.mjs press fixture reprint.pdf
+node reader/build.mjs offline.html
+```
+
+- **read** accepts one to twelve JPEG or PNG scans of one edition. Replace the last argument with your photo or several overlapping photos. Repeated tiles count once. The receiver checks the expected pin file and the receipt before writing a new folder. Obtain the expected pins separately from a trusted publisher.
+- **build** creates an isolated publisher with exactly [three fictional notes](notes/). Only the files scope is populated. It builds a fresh box, mounts the image and exports the search receipt before printing. The image pin is reproducible. A fresh receipt gets its own ID, time and bundle digest. Keep that page with its new pins.
+- **press** accepts a folder in the [documented format](FORMAT.md) and a fresh PDF filename. It checks the externally supplied pins, policy and query receipt against the guide. Use public material only. Printed data can be read by anyone holding a copy.
+- **reader/build.mjs** bundles this particular Riverfair edition for local browser use. It reads the page raster and pin file, without importing any of the three payload files. Use the CLI to read a different edition.
+
+## What was tested
+
+The tests cover all 495 eight-tile subsets **after** barcode decoding of the printed raster. They also cover blanking pixels before the scan, seven-tile refusal, repeats, damaged tile bytes, mismatched editions, incorrect expected pins, bounded decompression and clean receiver replay. A separate MCP test asks for `closeout`, a different query from the one on paper. This demonstrates that the complete guide survived.
+
+Six simulated JPEG views add skew, scale changes, rotation and uneven light. With Poppler's `pdftoppm` on PATH the suite also renders the PDF from scratch and recovers it with one column blanked. That check skips when the executable is absent. These are digital tests. Physical camera and printer performance remains unmeasured.
+
+The page fits at most **3,216 compressed bytes**. This edition uses 2,940. The reader needs readable tiles, so blur and glare can make an intact sheet fail. Larger guides belong on a different carrier.
+
+## Credits
+
+This is an independent, AI-built Lane 3 entry for the [Knolo challenge](https://github.com/HiveForensics-AI/knolo-core/issues/294). All business names, quantities and examples in the guide are fictional. Code, notes and the sample pack are offered under [Apache-2.0](LICENSE). See [notices](NOTICE.md) for the libraries used.
